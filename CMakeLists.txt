@@ -20,7 +20,7 @@ else()
     set(KOMUTRACKER_SLUG komutracker)
 endif()
 set(KOMUTRACKER_APP_ID "com.komu.${KOMUTRACKER_NAME}")
-set(KOMUTRACKER_LOGO "${CMAKE_CURRENT_SOURCE_DIR}/${KOMUTRACKER_SLUG}-logo.png")
+set(KOMUTRACKER_LOGO "${CMAKE_CURRENT_SOURCE_DIR}/packaging/media/${KOMUTRACKER_SLUG}-logo.png")
 
 set(KOMUTRACKER_COMMON_SOURCES
     src/config.c
