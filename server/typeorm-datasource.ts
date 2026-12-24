@@ -1,4 +1,3 @@
-import { loadConfig } from './config';
-import { createDataSource } from './database';
+import { createDataSource } from './src/database/database';
 
-export default createDataSource(loadConfig());
+export default createDataSource();

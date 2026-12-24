@@ -1,7 +1,9 @@
-interface CacheItem<T> {
+import dayjs from './dayjs';
+
+type CacheItem<T> = {
     value: T;
     expiresAt: number;
-}
+};
 
 export class TtlCache<T> {
     private readonly values = new Map<string, CacheItem<T>>();
@@ -10,7 +12,7 @@ export class TtlCache<T> {
 
     get(key: string): T | undefined {
         const item = this.values.get(key);
-        if (!item || item.expiresAt <= Date.now()) {
+        if (!item || !dayjs().isBefore(item.expiresAt)) {
             this.values.delete(key);
             return undefined;
         }
@@ -21,7 +23,7 @@ export class TtlCache<T> {
 
     set(key: string, value: T): void {
         this.values.delete(key);
-        this.values.set(key, { value, expiresAt: Date.now() + this.ttlMs });
+        this.values.set(key, { value, expiresAt: dayjs().add(this.ttlMs, 'millisecond').valueOf() });
         while (this.values.size > this.maxEntries) {
             this.values.delete(this.values.keys().next().value as string);
         }

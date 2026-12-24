@@ -1,6 +1,10 @@
 import { EntitySchema } from 'typeorm';
 
-export interface UserRecord {
+/**
+ * Entity for Users
+ */
+
+export type UserRecord = {
     id: string;
     deviceId: string;
     mezonId: string | null;
@@ -10,16 +14,7 @@ export interface UserRecord {
     createdAt: Date;
     updatedAt: Date;
     lastSeenAt: Date;
-}
-
-export interface AfkEventRecord {
-    id: string;
-    userId: string;
-    status: 'afk' | 'not-afk';
-    startAt: Date;
-    endAt: Date;
-    createdAt: Date;
-}
+};
 
 export const UserEntity = new EntitySchema<UserRecord>({
     name: 'User',
@@ -36,6 +31,19 @@ export const UserEntity = new EntitySchema<UserRecord>({
         lastSeenAt: { name: 'last_seen_at', type: 'timestamptz', updateDate: true },
     },
 });
+
+/**
+ * Entity for AFK Events
+ */
+
+export type AfkEventRecord = {
+    id: string;
+    userId: string;
+    status: 'afk' | 'not-afk';
+    startAt: Date;
+    endAt: Date;
+    createdAt: Date;
+};
 
 export const AfkEventEntity = new EntitySchema<AfkEventRecord>({
     name: 'AfkEvent',
