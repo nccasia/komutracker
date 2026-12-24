@@ -36,15 +36,15 @@ int dirs_device_path(char *out, size_t size) {
     char base[1024];
 #ifdef _WIN32
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "komutracker\\.device_id");
+    return join(out, size, base, KOMUTRACKER_STATE_DIR "\\.device_id");
 #elif defined(__APPLE__)
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "Library/Application Support/komutracker/.device_id");
+    return join(out, size, base, "Library/Application Support/" KOMUTRACKER_STATE_DIR "/.device_id");
 #else
     const char *xdg = getenv("XDG_DATA_HOME");
-    if (xdg && *xdg) return join(out, size, xdg, "komutracker/.device_id");
+    if (xdg && *xdg) return join(out, size, xdg, KOMUTRACKER_STATE_DIR "/.device_id");
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, ".local/share/komutracker/.device_id");
+    return join(out, size, base, ".local/share/" KOMUTRACKER_STATE_DIR "/.device_id");
 #endif
 }
 
@@ -52,15 +52,15 @@ int dirs_token_path(char *out, size_t size) {
     char base[1024];
 #ifdef _WIN32
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "komutracker\\auth\\auth.tracker");
+    return join(out, size, base, KOMUTRACKER_STATE_DIR "\\auth\\auth.tracker");
 #elif defined(__APPLE__)
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "Library/Caches/komutracker/auth/auth.tracker");
+    return join(out, size, base, "Library/Caches/" KOMUTRACKER_STATE_DIR "/auth/auth.tracker");
 #else
     const char *xdg = getenv("XDG_CACHE_HOME");
-    if (xdg && *xdg) return join(out, size, xdg, "komutracker/auth/auth.tracker");
+    if (xdg && *xdg) return join(out, size, xdg, KOMUTRACKER_STATE_DIR "/auth/auth.tracker");
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, ".cache/komutracker/auth/auth.tracker");
+    return join(out, size, base, ".cache/" KOMUTRACKER_STATE_DIR "/auth/auth.tracker");
 #endif
 }
 
@@ -68,15 +68,15 @@ int dirs_profile_path(char *out, size_t size) {
     char base[1024];
 #ifdef _WIN32
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "komutracker\\auth\\profile.txt");
+    return join(out, size, base, KOMUTRACKER_STATE_DIR "\\auth\\profile.txt");
 #elif defined(__APPLE__)
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "Library/Caches/komutracker/auth/profile.txt");
+    return join(out, size, base, "Library/Caches/" KOMUTRACKER_STATE_DIR "/auth/profile.txt");
 #else
     const char *xdg = getenv("XDG_CACHE_HOME");
-    if (xdg && *xdg) return join(out, size, xdg, "komutracker/auth/profile.txt");
+    if (xdg && *xdg) return join(out, size, xdg, KOMUTRACKER_STATE_DIR "/auth/profile.txt");
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, ".cache/komutracker/auth/profile.txt");
+    return join(out, size, base, ".cache/" KOMUTRACKER_STATE_DIR "/auth/profile.txt");
 #endif
 }
 
@@ -84,15 +84,15 @@ int dirs_event_store_path(char *out, size_t size) {
     char base[1024];
 #ifdef _WIN32
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "komutracker\\events.db");
+    return join(out, size, base, KOMUTRACKER_STATE_DIR "\\events.db");
 #elif defined(__APPLE__)
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, "Library/Application Support/komutracker/events.db");
+    return join(out, size, base, "Library/Application Support/" KOMUTRACKER_STATE_DIR "/events.db");
 #else
     const char *xdg = getenv("XDG_DATA_HOME");
-    if (xdg && *xdg) return join(out, size, xdg, "komutracker/events.db");
+    if (xdg && *xdg) return join(out, size, xdg, KOMUTRACKER_STATE_DIR "/events.db");
     if (home(base, sizeof(base))) return -1;
-    return join(out, size, base, ".local/share/komutracker/events.db");
+    return join(out, size, base, ".local/share/" KOMUTRACKER_STATE_DIR "/events.db");
 #endif
 }
 

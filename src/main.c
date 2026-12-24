@@ -57,7 +57,7 @@ static void log_info(const char *message) {
 int main(int argc, char **argv) {
     bool testing = false, verbose = false, login = false, logout = false, status = false, no_browser = false;
     bool exclude_title = false, version = false, daemon = false;
-    komutracker_config config = KOMUTRACKER_CONFIG;
+    komutracker_config config = KOMUTRACKER_DEFAULT_CONFIG;
     const char *token_arg = NULL, *device_arg = NULL;
     bool server_overridden = false;
 

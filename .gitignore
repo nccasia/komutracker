@@ -1,4 +1,5 @@
 build
+build-dev
 build-desktop
 dist
 dist-universal

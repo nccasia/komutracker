@@ -24,20 +24,20 @@ static int pid_path(char *out, size_t size) {
     const char *value = getenv("LOCALAPPDATA");
     if (!value) value = getenv("APPDATA");
     if (!value) return -1;
-    return snprintf(out, size, "%s%ckomutracker%ctracker.pid", value, PATH_SEP, PATH_SEP) >= (int)size ? -1 : 0;
+    return snprintf(out, size, "%s%c" KOMUTRACKER_STATE_DIR "%ctracker.pid", value, PATH_SEP, PATH_SEP) >= (int)size ? -1 : 0;
 #elif defined(__APPLE__)
     const char *value = getenv("HOME");
     if (!value) return -1;
-    return snprintf(out, size, "%s/Library/Caches/komutracker/tracker.pid", value) >= (int)size ? -1 : 0;
+    return snprintf(out, size, "%s/Library/Caches/" KOMUTRACKER_STATE_DIR "/tracker.pid", value) >= (int)size ? -1 : 0;
 #else
     const char *xdg = getenv("XDG_CACHE_HOME");
     const char *value = xdg && *xdg ? xdg : getenv("HOME");
     if (!value) return -1;
-    int n = snprintf(out, size, "%s%ckomutracker%ctracker.pid", value, PATH_SEP, PATH_SEP);
+    int n = snprintf(out, size, "%s%c" KOMUTRACKER_STATE_DIR "%ctracker.pid", value, PATH_SEP, PATH_SEP);
     if (n < 0 || n >= (int)size) return -1;
     if (!xdg || !*xdg) {
         char alt[2048];
-        n = snprintf(alt, sizeof(alt), "%s%c.cache%ckomutracker%ctracker.pid", value, PATH_SEP, PATH_SEP, PATH_SEP);
+        n = snprintf(alt, sizeof(alt), "%s%c.cache%c" KOMUTRACKER_STATE_DIR "%ctracker.pid", value, PATH_SEP, PATH_SEP, PATH_SEP);
         if (n < 0 || n >= (int)sizeof(alt)) return -1;
         memcpy(out, alt, (size_t)n + 1);
     }

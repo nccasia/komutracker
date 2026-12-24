@@ -9,10 +9,6 @@
 #include <libappindicator/app-indicator.h>
 #endif
 
-#ifndef KOMUTRACKER_TRAY_ICON_PATH
-#define KOMUTRACKER_TRAY_ICON_PATH "/usr/share/pixmaps/komutracker-tray.png"
-#endif
-
 static tray_callbacks callbacks;
 static AppIndicator *indicator;
 static GtkWidget *menu;
@@ -58,10 +54,22 @@ int tray_init(const tray_callbacks *provided_callbacks) {
     callbacks = *provided_callbacks;
     if (!gtk_init_check(NULL, NULL)) return -1;
 
-    indicator = app_indicator_new("komutracker", "komutracker-tray",
+    const char *icon = KOMUTRACKER_TRAY_BUILD_ICON;
+    char *executable = g_file_read_link("/proc/self/exe", NULL);
+    char *installed_icon = NULL;
+    if (executable) {
+        char *binary_dir = g_path_get_dirname(executable);
+        installed_icon = g_build_filename(binary_dir, KOMUTRACKER_TRAY_INSTALLED_ICON, NULL);
+        if (g_file_test(installed_icon, G_FILE_TEST_IS_REGULAR)) icon = installed_icon;
+        g_free(binary_dir);
+        g_free(executable);
+    }
+
+    indicator = app_indicator_new(KOMUTRACKER_INDICATOR_ID, icon,
                                   APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
+    if (indicator) app_indicator_set_icon_full(indicator, icon, "KomuTracker");
+    g_free(installed_icon);
     if (!indicator) return -1;
-    app_indicator_set_icon_full(indicator, KOMUTRACKER_TRAY_ICON_PATH, "KomuTracker");
     app_indicator_set_status(indicator, APP_INDICATOR_STATUS_ACTIVE);
 
     menu = gtk_menu_new();
