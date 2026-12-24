@@ -51,10 +51,28 @@ Homebrew installs curl as keg-only on many systems. If CMake cannot find it, con
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 \
   -DCURL_ROOT="$(brew --prefix curl)"
 ```
+
+For a universal app that supports Apple Silicon (`arm64`) and Intel (`x86_64`), use a separate build directory and link against the SDK libraries. Homebrew curl under `/opt/homebrew` only provides the Apple Silicon architecture.
+
+```bash
+macos_sdk_dir="$(xcrun --sdk macosx --show-sdk-path)"
+cmake -S . -B build/universal -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=10.14 \
+  -DCMAKE_OSX_SYSROOT="$macos_sdk_dir" \
+  -DCURL_NO_CURL_CMAKE=ON \
+  -DCURL_INCLUDE_DIR="$macos_sdk_dir/usr/include" \
+  -DCURL_LIBRARY_RELEASE="$macos_sdk_dir/usr/lib/libcurl.tbd" \
+  -DSQLite3_INCLUDE_DIR="$macos_sdk_dir/usr/include" \
+  -DSQLite3_LIBRARY="$macos_sdk_dir/usr/lib/libsqlite3.tbd"
+cmake --build build/universal --parallel
+lipo -archs build/universal/KomuTracker.app/Contents/MacOS/KomuTracker
+```
+
+For a universal dev build, use `build-dev/universal` in the CMake commands and add `-DKOMUTRACKER_DEV_BUILD=ON` when configuring. The bundle is `build-dev/universal/KomuTrackerDev.app`.
 
 ### Windows
 
@@ -136,6 +154,12 @@ Build packages on their native operating system after a Release build:
 
 ```bash
 cpack --config build/CPackConfig.cmake -B dist
+```
+
+With MacOS Universal build:
+
+```bash
+cpack --config build/universal/CPackConfig.cmake -B dist/universal
 ```
 
 With the Visual Studio generator, add `-C Release` to the `cpack` command.
