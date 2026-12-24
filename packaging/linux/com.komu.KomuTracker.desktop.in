@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=KomuTracker
+Name=@KOMUTRACKER_DISPLAY_NAME@
 Comment=Track active and AFK time
-Exec=komutracker-desktop
-Icon=com.komu.KomuTracker
+Exec=@KOMUTRACKER_SLUG@-desktop
+Icon=@KOMUTRACKER_APP_ID@
 Terminal=false
 Categories=Utility;
 StartupNotify=false

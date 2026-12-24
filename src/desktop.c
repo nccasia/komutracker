@@ -390,7 +390,7 @@ int komutracker_desktop_main(void) {
     desktop_app app;
     memset(&app, 0, sizeof(app));
     app.running = 1;
-    app.config = &KOMUTRACKER_CONFIG;
+    app.config = &KOMUTRACKER_DEFAULT_CONFIG;
     mutex_init(&app.mutex);
     set_view(&app, TRAY_CONNECTING, false, NULL, "Starting…");
 

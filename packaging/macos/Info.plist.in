@@ -5,17 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>KomuTracker</string>
+    <string>@KOMUTRACKER_DISPLAY_NAME@</string>
     <key>CFBundleExecutable</key>
-    <string>KomuTracker</string>
+    <string>@KOMUTRACKER_NAME@</string>
     <key>CFBundleIconFile</key>
     <string>KomuTracker.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>com.komu.KomuTracker</string>
+    <string>@KOMUTRACKER_APP_ID@</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>KomuTracker</string>
+    <string>@KOMUTRACKER_DISPLAY_NAME@</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

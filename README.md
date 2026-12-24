@@ -104,6 +104,32 @@ The desktop application only shows a tray/menu-bar icon. Use its menu to log in,
 log out, open the dashboard, inspect connection status and locally tracked
 non-AFK time for the current day, or quit.
 
+### Build the dev client
+
+Set `KOMUTRACKER_DEV_BUILD=ON` to build the desktop app and CLI with the local test configuration. Both clients default to `http://127.0.0.1:5666` and use the OAuth callback `http://localhost:5666/api/0/auth/callback`. Run the API server on port 5666 and configure the same callback for the test Mezon OAuth client. The desktop app uses the colored dev logo for both its app and tray icons. The dev clients use `komutracker-dev` directories for credentials, the event journal, and the instance lock.
+
+On macOS and Linux, run:
+
+```bash
+cmake -S . -B build-dev -DCMAKE_BUILD_TYPE=Release -DKOMUTRACKER_DEV_BUILD=ON
+cmake --build build-dev --parallel
+```
+
+On Windows, run these commands from a Developer PowerShell after installing the dependencies above:
+
+```powershell
+cmake -S . -B build-dev `
+  -DKOMUTRACKER_DEV_BUILD=ON `
+  -DCMAKE_TOOLCHAIN_FILE="C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static `
+  -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+cmake --build build-dev --config Release --parallel
+```
+
+The dev desktop outputs are `build-dev/KomuTrackerDev.app` on macOS, `build-dev/Release/KomuTrackerDev.exe` with the Visual Studio generator on Windows, and `build-dev/komutracker-dev-desktop` on Linux. The CLI is `komutracker-dev` on macOS and Linux and `komutracker-dev-cli.exe` on Windows.
+
+`--testing` is a runtime flag for the CLI. `BUILD_TESTING` controls whether CMake builds the test executables.
+
 ## Package a release
 
 Build packages on their native operating system after a Release build:
@@ -113,6 +139,7 @@ cpack --config build/CPackConfig.cmake -B dist
 ```
 
 With the Visual Studio generator, add `-C Release` to the `cpack` command.
+For dev packages, use `build-dev/CPackConfig.cmake`.
 
 Generated artifacts are:
 
@@ -211,7 +238,7 @@ Configure AFK timeout and polling:
   --verbose
 ```
 
-Testing mode uses a 20-second timeout, polls every second, and defaults to `http://127.0.0.1:5666`:
+The CLI's `--testing` flag uses a 20-second timeout, polls every second, and defaults to `http://127.0.0.1:5666`. OAuth settings come from the build configuration or explicit CLI overrides:
 
 ```bash
 ./build/komutracker --testing --verbose
@@ -299,9 +326,9 @@ environment variables. The CLI flags above remain available for testing and auto
 
 ## Logs
 
-Use `-v`/`--verbose` to see progress logs. Heartbeat logs include the version and a local `[HH:MM:SS]` timestamp. For example, `komutracker 3.0.2 [14:05:23] afk heartbeat: OK`.
+Use `-v`/`--verbose` to see progress logs. Heartbeat logs include the version and a local `[HH:MM:SS]` timestamp. For example, `komutracker 3.0.3 [14:05:23] afk heartbeat: OK`.
 
-- **Startup** prints `komutracker 3.0.2 started for <server>`.
+- **Startup** prints `komutracker 3.0.3 started for <server>`.
 - **Authentication polling** prints `authentication poll attempt N pending`, `authentication poll attempt N succeeded`, or `authentication poll failed`.
 - **AFK heartbeat sends** print `afk heartbeat: OK` or `afk heartbeat: FAILED`.
 
@@ -315,7 +342,7 @@ Check the version:
 
 ```bash
 ./build/komutracker --version
-# komutracker 3.0.2
+# komutracker 3.0.3
 ```
 
 ## Data sent

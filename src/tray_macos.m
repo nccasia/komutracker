@@ -54,7 +54,7 @@ int tray_init(const tray_callbacks *provided_callbacks) {
     status_item = [[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength];
     [status_item retain];
 
-    NSString *icon_path = [[NSBundle mainBundle] pathForResource:@"logo" ofType:@"png"];
+    NSString *icon_path = [[NSBundle mainBundle] pathForResource:@"logo_tray" ofType:@"png"];
     NSImage *icon = icon_path ? [[NSImage alloc] initWithContentsOfFile:icon_path] : nil;
     if (icon) {
         [icon setSize:NSMakeSize(18.0, 18.0)];

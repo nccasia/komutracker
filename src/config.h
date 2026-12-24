@@ -15,4 +15,10 @@ typedef struct {
 extern const komutracker_config KOMUTRACKER_CONFIG;
 extern const komutracker_config KOMUTRACKER_TEST_CONFIG;
 
+#ifdef KOMUTRACKER_DEV_BUILD
+#define KOMUTRACKER_DEFAULT_CONFIG KOMUTRACKER_TEST_CONFIG
+#else
+#define KOMUTRACKER_DEFAULT_CONFIG KOMUTRACKER_CONFIG
+#endif
+
 #endif

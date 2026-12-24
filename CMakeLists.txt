@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(komutracker VERSION 3.0.2 LANGUAGES C)
+project(komutracker VERSION 3.0.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -8,6 +8,19 @@ find_package(CURL REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_package(Threads REQUIRED)
 include(GNUInstallDirs)
+
+option(KOMUTRACKER_DEV_BUILD "Use the development branding and test configuration" OFF)
+if(KOMUTRACKER_DEV_BUILD)
+    set(KOMUTRACKER_NAME KomuTrackerDev)
+    set(KOMUTRACKER_DISPLAY_NAME "KomuTracker Dev")
+    set(KOMUTRACKER_SLUG komutracker-dev)
+else()
+    set(KOMUTRACKER_NAME KomuTracker)
+    set(KOMUTRACKER_DISPLAY_NAME KomuTracker)
+    set(KOMUTRACKER_SLUG komutracker)
+endif()
+set(KOMUTRACKER_APP_ID "com.komu.${KOMUTRACKER_NAME}")
+set(KOMUTRACKER_LOGO "${CMAKE_CURRENT_SOURCE_DIR}/${KOMUTRACKER_SLUG}-logo.png")
 
 set(KOMUTRACKER_COMMON_SOURCES
     src/config.c
@@ -37,7 +50,12 @@ endif()
 
 function(configure_komutracker_target target)
     target_include_directories(${target} PRIVATE src)
-    target_compile_definitions(${target} PRIVATE KOMUTRACKER_VERSION="${PROJECT_VERSION}")
+    target_compile_definitions(${target} PRIVATE
+        KOMUTRACKER_VERSION="${PROJECT_VERSION}"
+        KOMUTRACKER_STATE_DIR="${KOMUTRACKER_SLUG}")
+    if(KOMUTRACKER_DEV_BUILD)
+        target_compile_definitions(${target} PRIVATE KOMUTRACKER_DEV_BUILD)
+    endif()
     target_include_directories(${target} PRIVATE ${SQLite3_INCLUDE_DIRS})
     target_link_libraries(${target} PRIVATE CURL::libcurl Threads::Threads ${SQLite3_LIBRARIES})
 
@@ -60,27 +78,35 @@ add_executable(komutracker
 )
 configure_komutracker_target(komutracker)
 if(WIN32)
-    set_target_properties(komutracker PROPERTIES OUTPUT_NAME "komutracker-cli")
+    set_target_properties(komutracker PROPERTIES OUTPUT_NAME "${KOMUTRACKER_SLUG}-cli")
+else()
+    set_target_properties(komutracker PROPERTIES OUTPUT_NAME "${KOMUTRACKER_SLUG}")
 endif()
 
 # Desktop/tray application. It deliberately has no normal application window.
 if(WIN32)
+    set(KOMUTRACKER_WINDOWS_ICON "${CMAKE_CURRENT_BINARY_DIR}/KomuTracker.ico")
+    configure_file("packaging/windows/${KOMUTRACKER_NAME}.ico" "${KOMUTRACKER_WINDOWS_ICON}" COPYONLY)
+    set(KOMUTRACKER_WINDOWS_RC "${CMAKE_CURRENT_BINARY_DIR}/KomuTracker.rc")
+    configure_file(packaging/windows/KomuTracker.rc.in "${KOMUTRACKER_WINDOWS_RC}" @ONLY)
+    set_source_files_properties("${KOMUTRACKER_WINDOWS_RC}" PROPERTIES OBJECT_DEPENDS "${KOMUTRACKER_WINDOWS_ICON}")
     add_executable(komutracker_desktop WIN32
         src/desktop.c
         src/tray_windows.c
-        packaging/windows/KomuTracker.rc
+        "${KOMUTRACKER_WINDOWS_RC}"
         ${KOMUTRACKER_COMMON_SOURCES}
         ${KOMUTRACKER_PLATFORM_SOURCES}
     )
     configure_komutracker_target(komutracker_desktop)
-    set_target_properties(komutracker_desktop PROPERTIES OUTPUT_NAME "KomuTracker")
+    set_target_properties(komutracker_desktop PROPERTIES OUTPUT_NAME "${KOMUTRACKER_NAME}")
     install(TARGETS komutracker_desktop komutracker RUNTIME DESTINATION .)
 elseif(APPLE)
-    configure_file(packaging/macos/Info.plist.in
-                   ${CMAKE_CURRENT_BINARY_DIR}/Info.plist @ONLY)
+    configure_file(packaging/macos/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
+    configure_file("${KOMUTRACKER_LOGO}" "${CMAKE_CURRENT_BINARY_DIR}/logo_tray.png" COPYONLY)
+    configure_file("packaging/macos/${KOMUTRACKER_NAME}.icns" "${CMAKE_CURRENT_BINARY_DIR}/KomuTracker.icns" COPYONLY)
     set(MACOS_RESOURCES
-        ${CMAKE_CURRENT_SOURCE_DIR}/packaging/media/logo_tray.png
-        ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/KomuTracker.icns
+        "${CMAKE_CURRENT_BINARY_DIR}/logo_tray.png"
+        "${CMAKE_CURRENT_BINARY_DIR}/KomuTracker.icns"
     )
     set_source_files_properties(${MACOS_RESOURCES} PROPERTIES
         MACOSX_PACKAGE_LOCATION Resources)
@@ -96,10 +122,10 @@ elseif(APPLE)
     find_library(COCOA Cocoa REQUIRED)
     target_link_libraries(komutracker_desktop PRIVATE ${COCOA})
     set_target_properties(komutracker_desktop PROPERTIES
-        OUTPUT_NAME "KomuTracker"
+        OUTPUT_NAME "${KOMUTRACKER_NAME}"
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist
-        MACOSX_BUNDLE_BUNDLE_NAME "KomuTracker"
-        MACOSX_BUNDLE_GUI_IDENTIFIER "com.komu.KomuTracker"
+        MACOSX_BUNDLE_BUNDLE_NAME "${KOMUTRACKER_DISPLAY_NAME}"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${KOMUTRACKER_APP_ID}"
         MACOSX_BUNDLE_ICON_FILE "KomuTracker.icns"
     )
     add_custom_command(TARGET komutracker_desktop POST_BUILD
@@ -118,6 +144,14 @@ else()
         set(APPINDICATOR_TARGET PkgConfig::APPINDICATOR)
     endif()
 
+    set(KOMUTRACKER_TRAY_ICON_FILE "${KOMUTRACKER_SLUG}-tray.png")
+    set(KOMUTRACKER_TRAY_BUILD_ICON "${CMAKE_CURRENT_BINARY_DIR}/${KOMUTRACKER_TRAY_ICON_FILE}")
+    configure_file("${KOMUTRACKER_LOGO}" "${KOMUTRACKER_TRAY_BUILD_ICON}" COPYONLY)
+    file(RELATIVE_PATH KOMUTRACKER_TRAY_INSTALLED_ICON "${CMAKE_INSTALL_FULL_BINDIR}"
+        "${CMAKE_INSTALL_FULL_DATADIR}/pixmaps/${KOMUTRACKER_TRAY_ICON_FILE}")
+    configure_file(packaging/linux/com.komu.KomuTracker.desktop.in
+        "${CMAKE_CURRENT_BINARY_DIR}/${KOMUTRACKER_APP_ID}.desktop" @ONLY)
+
     add_executable(komutracker_desktop
         src/desktop.c
         src/desktop_entry.c
@@ -128,19 +162,20 @@ else()
     configure_komutracker_target(komutracker_desktop)
     target_compile_definitions(komutracker_desktop PRIVATE
         ${APPINDICATOR_DEFINITION}
-        KOMUTRACKER_TRAY_ICON_PATH="/usr/share/pixmaps/komutracker-tray.png"
+        KOMUTRACKER_INDICATOR_ID="${KOMUTRACKER_SLUG}"
+        KOMUTRACKER_TRAY_BUILD_ICON="${KOMUTRACKER_TRAY_BUILD_ICON}"
+        KOMUTRACKER_TRAY_INSTALLED_ICON="${KOMUTRACKER_TRAY_INSTALLED_ICON}"
     )
     target_link_libraries(komutracker_desktop PRIVATE PkgConfig::GTK3 ${APPINDICATOR_TARGET})
-    set_target_properties(komutracker_desktop PROPERTIES OUTPUT_NAME "komutracker-desktop")
+    set_target_properties(komutracker_desktop PROPERTIES OUTPUT_NAME "${KOMUTRACKER_SLUG}-desktop")
 
     install(TARGETS komutracker_desktop komutracker RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-    install(FILES packaging/linux/com.komu.KomuTracker.desktop
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${KOMUTRACKER_APP_ID}.desktop"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-    install(FILES packaging/media/logo_app.png
+    install(FILES "${KOMUTRACKER_LOGO}"
             DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps
-            RENAME com.komu.KomuTracker.png)
-    install(FILES packaging/media/logo_tray.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps
-            RENAME komutracker-tray.png)
+            RENAME "${KOMUTRACKER_APP_ID}.png")
+    install(FILES "${KOMUTRACKER_TRAY_BUILD_ICON}" DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
 endif()
 
 include(CTest)
@@ -182,20 +217,21 @@ endif()
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
-    set(CPACK_PACKAGE_FILE_NAME "KomuTracker-${PROJECT_VERSION}-windows-x64")
+    set(CPACK_PACKAGE_FILE_NAME "${KOMUTRACKER_NAME}-${PROJECT_VERSION}-windows-x64")
 elseif(APPLE)
     set(CPACK_GENERATOR DragNDrop)
-    set(CPACK_PACKAGE_FILE_NAME "KomuTracker-${PROJECT_VERSION}-macOS")
+    set(CPACK_PACKAGE_FILE_NAME "${KOMUTRACKER_NAME}-${PROJECT_VERSION}-macOS")
 else()
     set(CPACK_GENERATOR DEB)
-    set(CPACK_PACKAGE_FILE_NAME "komutracker-${PROJECT_VERSION}-ubuntu-amd64")
+    set(CPACK_PACKAGE_FILE_NAME "${KOMUTRACKER_SLUG}-${PROJECT_VERSION}-ubuntu-amd64")
+    set(CPACK_DEBIAN_PACKAGE_NAME "${KOMUTRACKER_SLUG}")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Komu")
     set(CPACK_DEBIAN_PACKAGE_SECTION utils)
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
         "libc6, libcurl4, libglib2.0-0, libsqlite3-0, libx11-6, libxss1, libgtk-3-0, libayatana-appindicator3-1")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
 endif()
-set(CPACK_PACKAGE_NAME "KomuTracker")
+set(CPACK_PACKAGE_NAME "${KOMUTRACKER_NAME}")
 set(CPACK_PACKAGE_VENDOR "Komu")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Native active and AFK time tracker")
