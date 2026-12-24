@@ -58,7 +58,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 
 ### Windows
 
-Install Visual Studio Build Tools with the **Desktop development with C++** workload, then install CMake and libcurl through vcpkg:
+Install Visual Studio Build Tools with the **Desktop development with C++** workload and make sure CMake is available. Install libcurl and SQLite through vcpkg:
 
 ```powershell
 git clone https://github.com/microsoft/vcpkg.git
@@ -81,13 +81,14 @@ freedesktop ScreenSaver API as a fallback.
 
 ## Build
 
+From the repository root, use the Windows commands above or run the following on macOS and Linux:
+
 ```bash
-cd /mnt/nccasia/komutracker
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-CMake generates a Makefile in `build`, so after configuring you can also build with:
+If you configured CMake with the Unix Makefiles generator, you can also build with:
 
 ```bash
 make -C build
@@ -96,7 +97,7 @@ make -C build
 The build produces both the CLI and desktop application:
 
 - macOS: `build/KomuTracker.app` and `build/komutracker`.
-- Windows: `build/KomuTracker.exe` and `build/komutracker-cli.exe`.
+- Windows (Visual Studio generator): `build/Release/KomuTracker.exe` and `build/Release/komutracker-cli.exe`.
 - Ubuntu: `build/komutracker-desktop` and `build/komutracker`.
 
 The desktop application only shows a tray/menu-bar icon. Use its menu to log in,
@@ -110,6 +111,8 @@ Build packages on their native operating system after a Release build:
 ```bash
 cpack --config build/CPackConfig.cmake -B dist
 ```
+
+With the Visual Studio generator, add `-C Release` to the `cpack` command.
 
 Generated artifacts are:
 
@@ -138,7 +141,7 @@ Actions workflow and attach all three platform packages to the release.
 ctest --test-dir build --output-on-failure
 ```
 
-Or:
+With the Visual Studio generator, add `-C Release` to the `ctest` command. With Unix Makefiles, you can also run:
 
 ```bash
 make -C build test
@@ -172,13 +175,13 @@ Force a new login and exit after showing the authenticated user:
 ./build/komutracker --login
 ```
 
-Check the current login:
+Check the current login. This starts authentication if the saved token is missing or rejected:
 
 ```bash
 ./build/komutracker --status
 ```
 
-Log out locally and from the server:
+Clear the saved credentials and request server logout:
 
 ```bash
 ./build/komutracker --logout
@@ -208,7 +211,7 @@ Configure AFK timeout and polling:
   --verbose
 ```
 
-Testing mode uses a 20-second timeout, polls every second, and defaults to `http://localhost:5666`:
+Testing mode uses a 20-second timeout, polls every second, and defaults to `http://127.0.0.1:5666`:
 
 ```bash
 ./build/komutracker --testing --verbose
@@ -218,19 +221,15 @@ Stop the tracker with `Ctrl+C`.
 
 ### Run as a daemon
 
-Pass `-d` or `--daemon` to detach the process and keep tracking in the background:
+On Linux and macOS, pass `-d` or `--daemon` to detach the process and keep tracking in the background:
 
 ```bash
 ./build/komutracker --daemon
 ```
 
-The process double-forks, reparents to init, redirects its standard streams, and writes its PID to `~/.cache/komutracker/tracker.pid` (or `$XDG_CACHE_HOME/komutracker/tracker.pid` when `XDG_CACHE_HOME` is set). The directory is created automatically if it does not exist. To stop it, send it a signal (or use `systemd`/your service manager):
+The process double-forks and redirects its standard streams to `/dev/null`. The PID file holds the launcher's PID, which is written before detaching. On Linux the file is `~/.cache/komutracker/tracker.pid` (or `$XDG_CACHE_HOME/komutracker/tracker.pid` when set). On macOS it is `~/Library/Caches/komutracker/tracker.pid`. To stop tracking, send `SIGTERM` to the daemon process.
 
-```bash
-kill "$(cat ~/.cache/komutracker/tracker.pid)"
-```
-
-Only one instance runs at a time. Launching the command again while another instance is already tracking exits immediately with `Another komutracker instance is already running`. The lock is released automatically if the process crashes.
+The CLI and desktop app share a single instance lock. If the CLI finds the lock held when it tries to start tracking, it exits with status 1 and prints `Another komutracker instance is already running` with `--verbose`. The lock is released automatically if the process crashes.
 
 ## Options
 
@@ -244,13 +243,13 @@ Only one instance runs at a time. Launching the command again while another inst
 --client-id ID        OAuth client ID
 --redirect-uri URL    Remote OAuth callback URL
 --testing             Use testing defaults
--v, --verbose         Additionally print transport errors, the logged-in user, and bucket names
+-v, --verbose         Print progress, the logged-in user, bucket names, and HTTP diagnostics
 --version, -V         Print the komutracker version and exit
 --timeout SECONDS     Idle time before AFK status
 --poll-time SECONDS   AFK polling interval; default: 10
---window-poll-time SEC Foreground-process polling interval; default: 10
---exclude-title        Send `excluded` instead of the focused window title
--d, --daemon           Detach and run in the background (single instance)
+--window-poll-time SEC Accepted for compatibility while window tracking is disabled
+--exclude-title        Accepted for compatibility while window tracking is disabled
+-d, --daemon           Detach and run in the background (Linux and macOS)
 --server URL          ActivityWatch-compatible server URL
 --token TOKEN         Bearer authentication token
 --device-id ID        Device-Id request header
@@ -268,13 +267,14 @@ Saved credentials:
 
 Token, device, and event-journal files use owner-only permissions on POSIX systems. Tokens are never printed by the CLI.
 
+Existing SQLite journals that lack the `discarded_at` column fail to open, which prevents tracking from starting.
+
 AFK heartbeats are merged into the current state segment in memory. That
 segment is checkpointed to the SQLite event journal every five minutes, on each
-AFK/non-AFK transition, and during a clean shutdown. This keeps normal SQLite
-writes low; an abrupt crash can lose at most the uncheckpointed part of the
-current five-minute interval. Pending events are replayed oldest-first when the
-server is reachable again. Network heartbeats continue directly from the
-in-memory segment, so checkpointing does not add upload latency.
+AFK/non-AFK transition, and during a clean shutdown. An abrupt crash can lose
+activity recorded since the last checkpoint. Pending events are replayed in
+journal order when the server is reachable again. The client can also send
+heartbeats directly from the in-memory segment between checkpoints.
 
 Consecutive heartbeats with the same status and an interval gap of at most 370
 seconds are merged into one local state segment, matching the default server
@@ -299,13 +299,13 @@ environment variables. The CLI flags above remain available for testing and auto
 
 ## Logs
 
-All progress output is printed only with `-v`/`--verbose`; running without it is silent. Each line is prefixed with the version and a local `[HH:MM:SS]` timestamp, e.g. `komutracker 1.0.0 [14:05:23] afk heartbeat: OK`. It logs:
+Use `-v`/`--verbose` to see progress logs. Heartbeat logs include the version and a local `[HH:MM:SS]` timestamp. For example, `komutracker 3.0.2 [14:05:23] afk heartbeat: OK`.
 
-- **startup** — `komutracker 1.0.0 started for <server>`.
-- **authentication polling** — each poll of the token endpoint logs `authentication poll attempt N pending`, `… succeeded`, or `… failed` while waiting for the browser login to finish.
-- **data sends** — each window heartbeat logs `foreground-process heartbeat: OK` (or `FAILED`) and each AFK heartbeat logs `afk heartbeat: OK` (or `FAILED`).
+- **Startup** prints `komutracker 3.0.2 started for <server>`.
+- **Authentication polling** prints `authentication poll attempt N pending`, `authentication poll attempt N succeeded`, or `authentication poll failed`.
+- **AFK heartbeat sends** print `afk heartbeat: OK` or `afk heartbeat: FAILED`.
 
-With `-v`/`--verbose`, the CLI additionally logs the authenticated user (`logged in as <name> <<email>>`) and the two bucket names (`afk bucket: …`, `foreground-process bucket: …`) at startup, and prints the exact HTTP error reason for a failed request (timeout, bad status, etc.):
+Verbose mode also prints the authenticated user and both bucket names at startup, including the name reserved for the disabled foreground-process bucket. It includes transport errors and HTTP status details for failed bucket creation and heartbeat requests.
 
 ```bash
 ./build/komutracker --verbose
@@ -315,24 +315,15 @@ Check the version:
 
 ```bash
 ./build/komutracker --version
-# komutracker 1.0.0
+# komutracker 3.0.2
 ```
 
 ## Data sent
 
-The combined process publishes two buckets, named after the authenticated username (the part of the email before `@`, e.g. `nguyentran`):
-
-- `aw-watcher-afk_<username>` / `afkstatus`: `afk` or `not-afk`.
-- `aw-watcher-window_<username>` / `currentwindow`: the focused process in `app` and its window title in `title`.
-
-Only the foreground process is sent. Background process lists are never collected. Use `--exclude-title` to avoid sending window titles:
-
-```bash
-./build/komutracker --exclude-title --window-poll-time 10
-```
+The client sends `afk` or `not-afk` heartbeats to the `aw-watcher-afk_<username>` bucket (`afkstatus`). The username is the part of the authenticated email before `@`. If no email is available, the bucket uses the machine hostname. Foreground process and window title tracking are disabled.
 
 ## Platform backends
 
-- Windows: `GetForegroundWindow`, `QueryFullProcessImageName`, and `GetLastInputInfo`.
-- macOS: CoreGraphics window list and idle event APIs. Window titles may require Screen Recording permission.
-- Linux AFK: XScreenSaver on X11; Mutter IdleMonitor or the freedesktop ScreenSaver D-Bus API on Wayland.
+- Windows uses `GetLastInputInfo`.
+- macOS uses `CGEventSourceSecondsSinceLastEventType`.
+- Linux uses XScreenSaver on X11 and Mutter IdleMonitor or the freedesktop ScreenSaver D-Bus API on Wayland.
