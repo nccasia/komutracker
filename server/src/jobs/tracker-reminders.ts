@@ -10,8 +10,8 @@ const DM_INTERVAL_MS = 50;
 const MEZON_ID = /^[1-9]\d{0,19}$/;
 
 export const TRACKER_REMINDER_CHECKPOINTS = {
-    '10:30': { cronTime: '30 10 * * *', minimumHours: 1 },
-    '13:00': { cronTime: '0 13 * * *', minimumHours: 2 },
+    '10:30': { cronTime: '30 10 * * 1-5', minimumHours: 1 },
+    '13:00': { cronTime: '0 13 * * 1-5', minimumHours: 2 },
 } as const;
 
 type Checkpoint = keyof typeof TRACKER_REMINDER_CHECKPOINTS;
