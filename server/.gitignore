@@ -1,5 +1,6 @@
 node_modules/
 dist/
+mezon-cache/
 .env
 *.local
 data.json

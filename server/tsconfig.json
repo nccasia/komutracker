@@ -10,6 +10,9 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["*.ts", "migrations/*.ts"],
-  "exclude": ["node_modules", "dist", "test"]
+  "include": [
+    "*.ts",
+    "src/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
 }
