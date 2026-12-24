@@ -37,23 +37,39 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install static libcurl
+      - name: Install shared Windows dependencies
         shell: pwsh
-        run: vcpkg install curl:x64-windows-static sqlite3:x64-windows-static
+        run: vcpkg install curl:x64-windows sqlite3:x64-windows
       - name: Configure
         shell: pwsh
         run: >-
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static
-          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DVCPKG_TARGET_TRIPLET=x64-windows
       - name: Build
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
       - name: Package ZIP
         run: cpack --config build/CPackConfig.cmake -B dist
+      - name: Check packaged Windows runtime
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter '*.zip' | Select-Object -First 1
+          $extractDir = Join-Path $env:RUNNER_TEMP 'komutracker-zip-check'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extractDir
+          $cli = Get-ChildItem $extractDir -Recurse -Filter 'komutracker-cli.exe' | Select-Object -First 1
+          if (!$cli) { throw 'The ZIP is missing komutracker-cli.exe' }
+          if (!(Test-Path -LiteralPath (Join-Path $cli.DirectoryName 'KomuTracker.exe'))) {
+            throw 'The ZIP is missing KomuTracker.exe beside the CLI'
+          }
+          $dlls = Get-ChildItem -LiteralPath $cli.DirectoryName -Filter '*.dll' -Name
+          if ($dlls -notcontains 'libcurl.dll') { throw 'The ZIP is missing libcurl.dll' }
+          if (!($dlls -match '^(z|libz|zlib1|zlib)\.dll$')) { throw 'The ZIP is missing the zlib DLL' }
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $cli.FullName --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: KomuTracker-Windows

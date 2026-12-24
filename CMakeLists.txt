@@ -100,6 +100,32 @@ if(WIN32)
     configure_komutracker_target(komutracker_desktop)
     set_target_properties(komutracker_desktop PROPERTIES OUTPUT_NAME "${KOMUTRACKER_NAME}")
     install(TARGETS komutracker_desktop komutracker RUNTIME DESTINATION .)
+
+    if(MSVC)
+        set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+        include(InstallRequiredSystemLibraries)
+    endif()
+
+    set(windows_runtime_dirs "")
+    if(VCPKG_INSTALLED_DIR AND VCPKG_TARGET_TRIPLET)
+        set(windows_runtime_dirs "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin")
+    endif()
+    # Inspect both executables at install time so CPack includes transitive DLLs
+    # under the same names Windows uses to load them.
+    string(CONFIGURE [=[
+        set(runtime_dirs "@windows_runtime_dirs@")
+        file(GET_RUNTIME_DEPENDENCIES
+            EXECUTABLES "$<TARGET_FILE:komutracker_desktop>" "$<TARGET_FILE:komutracker>"
+            DIRECTORIES "${CMAKE_INSTALL_PREFIX}" ${runtime_dirs}
+            RESOLVED_DEPENDENCIES_VAR runtime_dlls
+            PRE_EXCLUDE_REGEXES "^api-ms-win-" "^ext-ms-"
+            POST_EXCLUDE_REGEXES "[/\\\\][Ss][Yy][Ss][Tt][Ee][Mm]32[/\\\\]" "[/\\\\][Ss][Yy][Ss][Ww][Oo][Ww]64[/\\\\]"
+        )
+        if(runtime_dlls)
+            file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}" TYPE FILE FILES ${runtime_dlls})
+        endif()
+    ]=] install_runtime_dlls @ONLY)
+    install(CODE "${install_runtime_dlls}")
 elseif(APPLE)
     configure_file(packaging/macos/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
     configure_file("${KOMUTRACKER_LOGO}" "${CMAKE_CURRENT_BINARY_DIR}/logo_tray.png" COPYONLY)

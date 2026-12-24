@@ -81,7 +81,7 @@ Install Visual Studio Build Tools with the **Desktop development with C++** work
 ```powershell
 git clone https://github.com/microsoft/vcpkg.git
 .\vcpkg\bootstrap-vcpkg.bat
-.\vcpkg\vcpkg.exe install curl:x64-windows-static sqlite3:x64-windows-static
+.\vcpkg\vcpkg.exe install curl:x64-windows sqlite3:x64-windows
 ```
 
 Configure using the vcpkg toolchain from a Developer PowerShell:
@@ -89,9 +89,11 @@ Configure using the vcpkg toolchain from a Developer PowerShell:
 ```powershell
 cmake -S . -B build `
   -DCMAKE_TOOLCHAIN_FILE="C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake" `
-  -DVCPKG_TARGET_TRIPLET=x64-windows-static
+  -DVCPKG_TARGET_TRIPLET=x64-windows
 cmake --build build --config Release
 ```
+
+Use a fresh build directory when switching from `x64-windows-static` to `x64-windows`.
 
 On Linux, AFK tracking supports X11 and native Wayland sessions. Wayland uses
 the session D-Bus idle API provided by Mutter (GNOME/Ubuntu/Phosh), with the
@@ -139,8 +141,7 @@ On Windows, run these commands from a Developer PowerShell after installing the 
 cmake -S . -B build-dev `
   -DKOMUTRACKER_DEV_BUILD=ON `
   -DCMAKE_TOOLCHAIN_FILE="C:/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake" `
-  -DVCPKG_TARGET_TRIPLET=x64-windows-static `
-  -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+  -DVCPKG_TARGET_TRIPLET=x64-windows
 cmake --build build-dev --config Release --parallel
 ```
 
@@ -167,7 +168,7 @@ For dev packages, use `build-dev/CPackConfig.cmake`.
 
 Generated artifacts are:
 
-- Windows: a ZIP containing the standalone GUI and CLI executables.
+- Windows: a ZIP containing the GUI and CLI executables alongside their runtime DLLs, including `libcurl.dll` and the zlib DLL used by that build.
 - macOS: a DMG containing `KomuTracker.app`.
 - Ubuntu: a DEB that installs the executable, AppIndicator launcher, desktop entry, and icons.
 

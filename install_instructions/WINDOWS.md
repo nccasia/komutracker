@@ -1,13 +1,13 @@
 # KomuTracker installation on Windows
 
-The Windows release is a ZIP archive containing two standalone executables:
+The Windows release is a ZIP archive containing two executables and their runtime DLLs:
 
 ```text
 KomuTracker.exe       Desktop system-tray application
 komutracker-cli.exe   Command-line client
 ```
 
-The release uses a static libcurl and MSVC runtime build. The normal Windows system DLLs are still used, but no KomuTracker DLL folder is required.
+Keep the bundled DLLs beside the executables. The ZIP includes `libcurl.dll` and the zlib DLL, whose name depends on the version used to build the release.
 
 ## Option 1: Run the desktop application
 
@@ -18,13 +18,11 @@ The release uses a static libcurl and MSVC runtime build. The normal Windows sys
 
 KomuTracker runs in the system tray only and does not open a console window. If the icon is not visible, check the tray overflow menu.
 
-The desktop executable can be copied and run by itself; the rest of the build directory is not required.
-
 If Microsoft Defender SmartScreen warns about an unsigned build, select **More info** and then **Run anyway** only when the file came from a trusted release.
 
 To uninstall the portable desktop application, select **Quit KomuTracker** from the tray menu and delete its installation directory. Use **Log Out** first if the server session must also be revoked.
 
-## Option 2: Run only the standalone CLI
+## Option 2: Run the CLI
 
 Open PowerShell in the extracted directory:
 
@@ -33,9 +31,7 @@ Open PowerShell in the extracted directory:
 .\komutracker-cli.exe
 ```
 
-Only `komutracker-cli.exe` needs to be copied when distributing the CLI by itself.
-
-To make the command available globally, place the executable in a permanent directory and add that directory to the user `PATH`. After opening a new terminal, run:
+To make the command available globally, add the extracted directory to the user `PATH`. After opening a new terminal, run:
 
 ```powershell
 komutracker-cli.exe
