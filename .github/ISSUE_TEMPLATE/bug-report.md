@@ -46,12 +46,6 @@ assignees: ''
 ## Documentation
 <!--
   If applicable, add screenshots or logs to help explain your problem.
-
-  Logs can be found in different places depending on platform:
-   - Windows: `C:\Users\<USER>\AppData\Local\KomuTracker\Logs`
-   - macOS: `/Users/<USER>/Library/Logs/komutracker`
-   - Linux: `/home/<USER>/.cache/komutracker/log`
-  They can be opened with any plain text editor.
 -->
 
 ## Additional context

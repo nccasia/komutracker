@@ -3,17 +3,17 @@
 blank_issues_enabled: false
 contact_links:
   - name: "\U0001F381 Feature requests"
-    url: https://forum.komutracker.net/c/features
+    url: https://tracker.komu.vn/c/features
     about: Request and vote on features on the forum.
   - name: "\u2753 Support"
-    url: https://forum.komutracker.net/
+    url: https://tracker.komu.vn/
     about: Need help with something? Ask for help on the forum!
   - name: "\U0001F4AD Discussion (on our forum)"
-    url: https://forum.komutracker.net/
+    url: https://tracker.komu.vn/
     about: The preferred place for general discussion about KomuTracker
   - name: "\U0001F4AD Discussion (on GitHub Discussions)"
     url: https://github.com/nccasia/komutracker/discussions
     about: We're testing it out (but the forum is still the preferred place).
-  - name: "\U0001F4AC Chat with us on Discord"
-    url: https://discord.gg/dctJK6USjK
-    about: We love to see people who are active in issues on our Discord, come join us!
+  - name: "\U0001F4AC Chat with us on Mezon"
+    url: https://mezon.ai/
+    about: We love to see people who are active in issues on our Mezon, come join us!
